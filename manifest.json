@@ -1,0 +1,10 @@
+{
+  "name": "KR Forensics Deadlines",
+  "short_name": "Forensics D-Day",
+  "description": "디지털 포렌식 공공·수사기관·특사경 채용 마감 카운트다운 트래커",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#1d4ed8",
+  "lang": "ko"
+}

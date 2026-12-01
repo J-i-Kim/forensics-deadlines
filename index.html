@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KR Forensics Deadlines — 디지털 포렌식 공공·수사기관 채용 마감 트래커</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="brand-title-row">
+          <h1>KR Forensics Deadlines</h1>
+          <span class="version-pill">2026–2027</span>
+        </div>
+        <p class="subtitle">
+          디지털 포렌식 공공·수사기관·특사경 채용 공고 및 마감 카운트다운 트래커
+          <span class="divider">·</span>
+          <span id="live-kst-clock" class="mono">KST 로딩 중...</span>
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-add-item" class="btn btn-primary" type="button">+ 공고 추가</button>
+        <button id="btn-export" class="btn btn-ghost" type="button" title="현재 데이터를 JSON으로 내보내기">JSON 백업</button>
+        <label class="btn btn-ghost file-btn" title="백업한 JSON 불러오기">
+          불러오기
+          <input id="input-import" type="file" accept=".json" hidden />
+        </label>
+        <button id="btn-theme" class="btn btn-icon" type="button" title="다크/라이트 모드 전환" aria-label="테마 전환">🌙</button>
+      </div>
+    </div>
+
+    <!-- 핵심 4대 채용 포털 바로가기 -->
+    <div class="portal-bar">
+      <div class="container portal-bar-inner">
+        <span class="portal-label">핵심 공고 사이트 바로가기</span>
+        <div class="portal-links">
+          <a href="https://www.gojobs.go.kr/apmList.do?menuNo=401&mngrMenuYn=N&selMenuNo=400&upperMenuNo=" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            나라일터 (경채·임기제) ↗
+          </a>
+          <a href="https://gongmuwon.gosi.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            국가공무원 채용시스템 ↗
+          </a>
+          <a href="https://gosi.police.go.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            경찰청 인터넷 원서접수 ↗
+          </a>
+          <a href="https://gosi.kcg.go.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            해양경찰청 채용 ↗
+          </a>
+          <a href="https://job.alio.go.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            잡알리오 (공공기관) ↗
+          </a>
+          <a href="https://www.sci.go.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            중대범죄수사청 ↗
+          </a>
+          <a href="https://www.nfs.go.kr/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+            국립과학수사연구원 ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 요약 통계 + 빠른 프리셋 -->
+    <section class="top-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card stat-confirmed">
+          <span class="stat-label">확정 공고 (진행·예정)</span>
+          <strong id="stat-confirmed" class="stat-value mono">0</strong>
+        </div>
+        <div class="stat-card stat-estimated">
+          <span class="stat-label">예상 정기 공고</span>
+          <strong id="stat-estimated" class="stat-value mono">0</strong>
+        </div>
+        <div class="stat-card stat-rolling">
+          <span class="stat-label">수시 모니터링 기관</span>
+          <strong id="stat-rolling" class="stat-value mono">0</strong>
+        </div>
+        <div class="stat-card stat-next">
+          <span class="stat-label">가장 임박한 마감</span>
+          <strong id="stat-next-name" class="stat-value-sm">—</strong>
+          <span id="stat-next-countdown" class="stat-sub mono">—</span>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <span class="preset-label">빠른 프리셋:</span>
+        <button class="preset-btn active" data-preset="all" type="button">전체 보기</button>
+        <button class="preset-btn" data-preset="grad2027" type="button">🎓 내년 9월 석사졸업 타깃 (경력 0년)</button>
+        <button class="preset-btn" data-preset="bachelor0" type="button">⚡ 학사 경력 0년 바로 지원</button>
+        <button class="preset-btn" data-preset="confirmed" type="button">🔥 확정 공고만</button>
+        <button class="preset-btn" data-preset="starred" type="button">⭐ 즐겨찾기만</button>
+        <button id="btn-reset-filters" class="preset-btn preset-reset" type="button">필터 초기화</button>
+      </div>
+    </section>
+
+    <!-- sec-deadlines 스타일 다중 필터 패널 -->
+    <section class="filter-panel" aria-label="필터">
+      <div class="filter-row">
+        <div class="filter-group-label">구분</div>
+        <div id="filter-category" class="filter-pills"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-group-label">지원 자격</div>
+        <div id="filter-eligibility" class="filter-pills"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-group-label">일정 상태</div>
+        <div id="filter-status" class="filter-pills"></div>
+      </div>
+      <div class="filter-toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="search-input" type="search" placeholder="기관명, 직무, 키워드 검색 (예: 중수청, 경찰, SCI, 7급, 특사경...)" />
+        </div>
+        <div class="sort-wrap">
+          <label for="sort-select">정렬</label>
+          <select id="sort-select">
+            <option value="deadline">마감 임박순 (기본)</option>
+            <option value="status">확정 → 예상 → 수시순</option>
+            <option value="category">구분순</option>
+            <option value="agency">기관명순</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 안내 문구 -->
+    <div class="notice-banner">
+      <span>💡</span>
+      <div>
+        <strong>확정</strong> 공고는 실제 공고문 기준이며, <strong>예상</strong> 일정은 최근(2025~2026) 정기 채용 주기를 바탕으로 산정한 참고 일정입니다.
+        수시 공고가 새로 뜨면 카드 우측의 <strong>일정 수정</strong> 버튼으로 확정 기간과 공고 URL을 바로 등록해 카운트다운으로 전환할 수 있습니다(브라우저 자동 저장).
+      </div>
+    </div>
+
+    <!-- 아침·저녁 자동 수집 공고 피드 -->
+    <section id="live-feed-section" class="live-feed-panel">
+      <div class="live-feed-header">
+        <div class="live-feed-title">
+          <span class="live-dot"></span>
+          <strong>자동 수집 공고 피드</strong>
+          <span id="live-feed-updated" class="mono live-feed-meta">—</span>
+        </div>
+        <span id="live-feed-schedule" class="live-feed-meta">매일 09:00 / 21:00 KST 갱신</span>
+      </div>
+      <div id="live-feed-list" class="live-feed-list"></div>
+    </section>
+
+    <!-- 예정 / 진행 / 예상 공고 리스트 -->
+    <section class="list-section">
+      <div class="section-header">
+        <h2>진행 중 · 예정 · 예상 모집 공고 <span id="upcoming-count" class="count-badge mono">0</span></h2>
+        <span class="section-hint">남은 시간은 KST(한국표준시) 기준 실시간 갱신</span>
+      </div>
+      <div id="upcoming-list" class="deadline-list"></div>
+    </section>
+
+    <!-- 수시 모니터링 섹션 -->
+    <section id="rolling-section" class="list-section">
+      <div class="section-header">
+        <h2>수시 채용 · 상시 모니터링 기관 <span id="rolling-count" class="count-badge mono">0</span></h2>
+        <span class="section-hint">나라일터·기관 홈페이지에서 수시 공고 확인 후 '일정 확정'으로 전환 가능</span>
+      </div>
+      <div id="rolling-list" class="deadline-list"></div>
+    </section>
+
+    <!-- 마감된 공고 섹션 -->
+    <section id="past-section" class="list-section past-section" hidden>
+      <div class="section-header">
+        <h2>마감된 공고 <span id="past-count" class="count-badge mono">0</span></h2>
+        <button id="btn-toggle-past" class="btn btn-xs btn-ghost" type="button">접기/펼치기</button>
+      </div>
+      <div id="past-list" class="deadline-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Inspired by <a href="https://sec-deadlines.github.io/" target="_blank" rel="noopener noreferrer">sec-deadlines.github.io</a>
+        · 모든 시간은 KST (UTC+9) 기준 · 변경사항은 브라우저 <code>localStorage</code>에 자동 저장됩니다.
+      </p>
+      <button id="btn-reset-data" class="btn btn-xs btn-danger-ghost" type="button">기본 데이터로 초기화</button>
+    </div>
+  </footer>
+
+  <!-- 공고 추가 / 수정 모달 -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title">공고 추가 / 일정 수정</h3>
+        <button id="btn-close-modal" class="btn btn-icon" type="button" aria-label="닫기">✕</button>
+      </div>
+      <form id="item-form" class="modal-body">
+        <input type="hidden" id="field-id" />
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="field-category">구분 *</label>
+            <select id="field-category" required>
+              <option value="수사기관">수사기관</option>
+              <option value="연구기관">연구기관</option>
+              <option value="중앙부처·특사경">중앙부처·특사경</option>
+              <option value="행정조사·사정">행정조사·사정</option>
+              <option value="감독·공공기관">감독·공공기관</option>
+              <option value="보안·정보기관">보안·정보기관</option>
+              <option value="지자체·군">지자체·군</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="field-status">일정 상태 *</label>
+            <select id="field-status" required>
+              <option value="confirmed">확정 (실제 공고)</option>
+              <option value="estimated">예상 (정기 패턴)</option>
+              <option value="rolling">수시 (상시 모니터링)</option>
+            </select>
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-agency">기관명 *</label>
+            <input id="field-agency" type="text" required placeholder="예: 중대범죄수사청 (중수청)" />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-role">모집 분야 / 직급 *</label>
+            <input id="field-role" type="text" required placeholder="예: 과학수사 6·7급 경채 (디지털포렌식)" />
+          </div>
+
+          <div class="form-field">
+            <label for="field-start">접수 시작 일시 (KST)</label>
+            <input id="field-start" type="datetime-local" />
+          </div>
+
+          <div class="form-field">
+            <label for="field-end">접수 마감 일시 (KST)</label>
+            <input id="field-end" type="datetime-local" />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-period-note">모집 기간 설명 / 패턴 메모</label>
+            <input id="field-period-note" type="text" placeholder="예: 2026.12.07 09:00 ~ 12.10 18:00 (확정) 또는 매년 7월 초 공고" />
+          </div>
+
+          <div class="form-field span-2">
+            <label>지원 자격 태그 (복수 선택)</label>
+            <div class="checkbox-row">
+              <label class="check-chip"><input type="checkbox" name="elig" value="학사(경력0년)" /> 학사(경력0년)</label>
+              <label class="check-chip"><input type="checkbox" name="elig" value="석사(경력0년)" /> 석사(경력0년)</label>
+              <label class="check-chip"><input type="checkbox" name="elig" value="경력필수(2~3년↑)" /> 경력필수(2~3년↑)</label>
+              <label class="check-chip"><input type="checkbox" name="elig" value="자격증필수" /> 자격증필수</label>
+            </div>
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-bachelor">학사 요건</label>
+            <input id="field-bachelor" type="text" placeholder="예: 관련 학사 + 경력 2년↑ (또는 학력·경력 무관)" />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-master">석사 요건</label>
+            <input id="field-master" type="text" placeholder="예: 관련 학사 + 석사 (경력 0년 가능)" />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-process">전형 방식 / 우대 포인트</label>
+            <input id="field-process" type="text" placeholder="예: 서류(3배수)+면접(사전과제) · SCI/KCI, 디포전 2급 우대" />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-url">공식 공고 / 채용 사이트 URL *</label>
+            <input id="field-url" type="url" required placeholder="https://..." />
+          </div>
+
+          <div class="form-field span-2">
+            <label for="field-url-label">링크 버튼 이름</label>
+            <input id="field-url-label" type="text" placeholder="예: 나라일터 공고 확인" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-delete-item" class="btn btn-danger-ghost" type="button" hidden>삭제</button>
+          <div class="modal-footer-right">
+            <button id="btn-cancel-modal" class="btn btn-ghost" type="button">취소</button>
+            <button class="btn btn-primary" type="submit">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="live_notices.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
