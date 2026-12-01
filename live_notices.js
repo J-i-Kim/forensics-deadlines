@@ -1,11 +1,12 @@
 // 자동 수집 스크립트(scripts/fetch_notices.py)가 매일 09:00 / 21:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-01 20:19 KST",
+  "lastUpdatedKST": "2026-12-01 21:18 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
     "나라일터(0)",
     "중대범죄수사청(0)",
     "경찰청 원서접수(오류:URLError)",
+    "해양경찰청 채용(오류:URLError)",
     "국립과학수사연구원(6)",
     "잡알리오(0)"
   ],
