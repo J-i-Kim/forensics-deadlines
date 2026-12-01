@@ -209,6 +209,45 @@ a:hover {
   color: #fff;
 }
 
+.btn-install {
+  background: var(--open-soft);
+  border-color: rgba(5, 150, 105, 0.38);
+  color: var(--open);
+}
+
+.btn-install:hover {
+  filter: brightness(1.06);
+}
+
+.modal-sm {
+  max-width: 460px;
+}
+
+.install-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.install-step-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 13px;
+  font-size: 0.84rem;
+}
+
+.install-step-card p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.badge-auto {
+  background: var(--open-soft);
+  color: var(--open);
+  border: 1px solid rgba(5, 150, 105, 0.35);
+}
+
 .btn-primary:hover {
   filter: brightness(1.08);
 }

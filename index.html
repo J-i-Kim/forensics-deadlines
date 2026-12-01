@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KR Forensics Deadlines — 디지털 포렌식 공공·수사기관 채용 마감 트래커</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="포렌식마감" />
   <meta name="theme-color" content="#1d4ed8" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
@@ -26,6 +31,7 @@
       </div>
 
       <div class="header-actions">
+        <button id="btn-install-pwa" class="btn btn-install" type="button" title="스마트폰/PC에 앱처럼 설치하기">📲 앱 설치</button>
         <button id="btn-add-item" class="btn btn-primary" type="button">+ 공고 추가</button>
         <button id="btn-export" class="btn btn-ghost" type="button" title="현재 데이터를 JSON으로 내보내기">JSON 백업</button>
         <label class="btn btn-ghost file-btn" title="백업한 JSON 불러오기">
@@ -134,10 +140,10 @@
 
     <!-- 안내 문구 -->
     <div class="notice-banner">
-      <span>💡</span>
+      <span>🤖</span>
       <div>
-        <strong>확정</strong> 공고는 실제 공고문 기준이며, <strong>예상</strong> 일정은 최근(2025~2026) 정기 채용 주기를 바탕으로 산정한 참고 일정입니다.
-        수시 공고가 새로 뜨면 카드 우측의 <strong>일정 수정</strong> 버튼으로 확정 기간과 공고 URL을 바로 등록해 카운트다운으로 전환할 수 있습니다(브라우저 자동 저장).
+        매일 <strong>00:00 / 08:00 / 16:00 KST</strong>에 나라일터 공고를 자동 스캔하여, 실제 접수 기간이 확인된 공고는 <strong>예상/수시 → 확정 공고</strong>로 자동 승격됩니다(<strong>🤖 자동 확정</strong> 배지 표시).
+        직접 확인한 공고도 카드 우측의 <strong>일정 수정</strong> 버튼으로 즉시 등록할 수 있습니다.
       </div>
     </div>
 
@@ -191,6 +197,30 @@
       <button id="btn-reset-data" class="btn btn-xs btn-danger-ghost" type="button">기본 데이터로 초기화</button>
     </div>
   </footer>
+
+  <!-- 앱 설치(홈 화면 추가) 안내 모달 -->
+  <div id="install-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="modal-header">
+        <h3 id="install-modal-title">📲 앱처럼 홈 화면에 추가하기</h3>
+        <button id="btn-close-install" class="btn btn-icon" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body install-guide-body">
+        <div class="install-step-card">
+          <strong>🍎 아이폰 (Safari)</strong>
+          <p>하단 <strong>공유 버튼(□↑)</strong> 터치 → 아래로 스크롤 → <strong>「홈 화면에 추가」</strong> → 추가</p>
+        </div>
+        <div class="install-step-card">
+          <strong>🤖 안드로이드 (Chrome / 삼성인터넷)</strong>
+          <p>우측 상단 <strong>메뉴(⋮)</strong> 터치 → <strong>「앱 설치」</strong> 또는 <strong>「홈 화면에 추가」</strong></p>
+        </div>
+        <div class="install-step-card">
+          <strong>💻 PC (Chrome / Edge)</strong>
+          <p>주소창 오른쪽 끝의 <strong>설치 아이콘(⊕ / 📥)</strong> 클릭 → <strong>설치</strong> (또는 메뉴 → 전송·저장 및 공유 → 앱으로 설치)</p>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 공고 추가 / 수정 모달 -->
   <div id="modal-backdrop" class="modal-backdrop" hidden>

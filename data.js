@@ -287,7 +287,7 @@ window.DEFAULT_DEADLINES = [
   {
     id: "kipo-forensics",
     category: "중앙부처·특사경",
-    agency: "특허청 (기술경찰 · 상표경찰)",
+    agency: "지식재산처 (구 특허청 · 기술경찰)",
     role: "디지털증거분석실 디지털포렌식 임기제·경채",
     status: "rolling",
     start: "",

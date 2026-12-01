@@ -65,7 +65,44 @@
   const elForm = document.getElementById("item-form");
   const elDeleteBtn = document.getElementById("btn-delete-item");
 
-  // ---------- Storage ----------
+  // ---------- Storage + Auto-Confirm Merge ----------
+  function applyAutoConfirmed(list) {
+    const live = window.LIVE_NOTICES || {};
+    const autoMap = live.autoConfirmed || {};
+    const autoNew = Array.isArray(live.autoNewCards) ? live.autoNewCards : [];
+
+    // 1) Remove stale previously-injected auto cards no longer active in live_notices.js
+    const activeAutoIds = new Set(autoNew.map(c => c.id));
+    let merged = list.filter(item => !item.id.startsWith("auto-gojobs-") || activeAutoIds.has(item.id));
+
+    // 2) Auto-promote matching 예상/수시 cards -> 확정 (unless user manually edited it)
+    merged = merged.map(item => {
+      const patch = autoMap[item.id];
+      if (!patch || item.manualOverride) return item;
+      return {
+        ...item,
+        status: "confirmed",
+        autoConfirmed: true,
+        role: patch.role || item.role,
+        start: patch.start || item.start,
+        end: patch.end || item.end,
+        periodNote: patch.periodNote || item.periodNote,
+        url: patch.url || item.url,
+        urlLabel: patch.urlLabel || item.urlLabel
+      };
+    });
+
+    // 3) Inject newly detected active agency notices (e.g. 국과수/신규기관 나라일터 진행중 공고)
+    const existingIds = new Set(merged.map(i => i.id));
+    autoNew.forEach(card => {
+      if (!existingIds.has(card.id)) {
+        merged.unshift({ ...card, autoConfirmed: true });
+      }
+    });
+
+    return merged;
+  }
+
   function loadItems() {
     const defaults = JSON.parse(JSON.stringify(window.DEFAULT_DEADLINES || []));
     try {
@@ -75,13 +112,13 @@
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map(i => i.id));
           const added = defaults.filter(d => !existingIds.has(d.id));
-          return added.length ? [...parsed, ...added] : parsed;
+          return applyAutoConfirmed(added.length ? [...parsed, ...added] : parsed);
         }
       }
     } catch (e) {
       console.warn("localStorage load failed:", e);
     }
-    return defaults;
+    return applyAutoConfirmed(defaults);
   }
 
   function saveItems() {
@@ -506,6 +543,7 @@
           <div class="card-badges">
             <span class="badge badge-cat">${escapeHtml(item.category)}</span>
             ${statusBadge}
+            ${item.autoConfirmed ? `<span class="badge badge-auto">🤖 자동 확정</span>` : ""}
             ${eligBadges}
           </div>
           <div class="card-title-row">
@@ -742,7 +780,9 @@
       urlLabel: document.getElementById("field-url-label").value.trim() || "공고 확인",
       subUrl: existing ? existing.subUrl : "",
       subUrlLabel: existing ? existing.subUrlLabel : "",
-      starred: existing ? existing.starred : false
+      starred: existing ? existing.starred : false,
+      manualOverride: true,
+      autoConfirmed: false
     };
 
     if (existing) {
@@ -837,7 +877,7 @@
   document.getElementById("btn-reset-data").addEventListener("click", () => {
     if (confirm("직접 추가/수정한 내용을 초기화하고 기본 데이터로 되돌릴까요?")) {
       localStorage.removeItem(STORAGE_KEY);
-      items = JSON.parse(JSON.stringify(window.DEFAULT_DEADLINES || []));
+      items = applyAutoConfirmed(JSON.parse(JSON.stringify(window.DEFAULT_DEADLINES || [])));
       renderAll();
     }
   });
@@ -881,18 +921,57 @@
       const row = document.createElement("div");
       row.className = "live-feed-item";
       const kws = (n.keywords || []).map(k => `<span class="badge badge-elig">${escapeHtml(k)}</span>`).join("");
+      const activeBadge = n.active
+        ? `<span class="badge badge-open">진행중</span>`
+        : `<span class="badge badge-cat">참고(종료)</span>`;
       row.innerHTML = `
         <div class="live-feed-item-left">
+          ${activeBadge}
           <span class="badge badge-cat">${escapeHtml(n.source)}</span>
           <a class="live-feed-item-title" href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)} ↗</a>
           ${kws}
         </div>
         <div class="live-feed-item-right mono">
           ${n.date ? `<span>게시 ${escapeHtml(n.date)}</span>` : ""}
-          ${n.deadline ? `<span style="color:var(--confirmed);font-weight:700;">마감 ${escapeHtml(n.deadline)}</span>` : ""}
+          ${n.deadline ? `<span style="color:${n.active ? "var(--confirmed)" : "var(--text-muted)"};font-weight:700;">마감 ${escapeHtml(n.deadline)}</span>` : ""}
         </div>
       `;
       elList.appendChild(row);
+    });
+  }
+
+  // ---------- PWA Service Worker & Install Button ----------
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  let deferredInstallPrompt = null;
+  const btnInstallPwa = document.getElementById("btn-install-pwa");
+  const elInstallBackdrop = document.getElementById("install-backdrop");
+  const btnCloseInstall = document.getElementById("btn-close-install");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallPwa) btnInstallPwa.textContent = "📲 바로 앱 설치";
+  });
+
+  if (btnInstallPwa) {
+    btnInstallPwa.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else if (elInstallBackdrop) {
+        elInstallBackdrop.hidden = false;
+      }
+    });
+  }
+
+  if (btnCloseInstall && elInstallBackdrop) {
+    btnCloseInstall.addEventListener("click", () => (elInstallBackdrop.hidden = true));
+    elInstallBackdrop.addEventListener("click", (e) => {
+      if (e.target === elInstallBackdrop) elInstallBackdrop.hidden = true;
     });
   }
 

@@ -1,10 +1,26 @@
 {
+  "id": "./",
   "name": "KR Forensics Deadlines",
-  "short_name": "Forensics D-Day",
+  "short_name": "포렌식마감",
   "description": "디지털 포렌식 공공·수사기관·특사경 채용 마감 카운트다운 트래커",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0d1117",
   "theme_color": "#1d4ed8",
-  "lang": "ko"
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

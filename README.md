@@ -3,10 +3,10 @@
 디지털 포렌식 공공·수사기관·특사경 채용 공고 및 마감 카운트다운 트래커 (`sec-deadlines.github.io` 스타일)
 
 ## 구성 파일
-- `index.html`, `styles.css`, `app.js`, `manifest.json` — 정적 웹 + PWA(모바일 홈 화면 추가 지원)
+- `index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icons/` — 정적 웹 + 설치형 PWA (앱 아이콘·홈 화면 추가 지원)
 - `data.js` — 확정/예상/수시 기관 마스터 데이터 (구분·기관명·모집기간·학사/석사 요건·공고 링크)
-- `live_notices.js` — 자동 수집 공고 피드
-- `scripts/fetch_notices.py` — 공고 게시판 키워드 수집 스크립트
+- `live_notices.js` — 자동 수집 공고 피드 + 자동 확정(`autoConfirmed`, `autoNewCards`) 데이터
+- `scripts/fetch_notices.py` — 나라일터 실시간 키워드 수집 & 예상/수시 → 확정 자동 승격 스크립트
 - `.github/workflows/update-twice-daily.yml` — **매일 00:00 / 08:00 / 16:00 KST (8시간 간격, 하루 3회)** 자동 갱신 GitHub Actions
 
 ## 바로 실행하기 (로컬)

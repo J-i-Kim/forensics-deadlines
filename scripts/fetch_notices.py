@@ -1,119 +1,102 @@
 #!/usr/bin/env python3
 """
-KR Forensics Deadlines — 아침·저녁(09:00 / 21:00 KST) 자동 공고 수집기
-GitHub Actions 또는 Windows 작업 스케줄러에서 실행하여 live_notices.js를 갱신합니다.
+KR Forensics Deadlines — 8시간 간격(00:00 / 08:00 / 16:00 KST) 자동 공고 수집 & 자동 확정 엔진
+
+1. 나라일터(gojobs.go.kr)에서 핵심 키워드(포렌식, 과학수사, 디지털증거, 사이버수사, 중대범죄수사청, 사이버)를
+   직접 검색해 실제 공고명·기관명·접수 시작일·접수 마감일·상세 URL을 파싱합니다.
+2. 현재 접수 중이거나 예정된 실제 채용공고(합격자 발표 제외)가 추적 중인 기관과 일치하면
+   `autoConfirmed`에 등록하여 웹사이트에서 '예상/수시 → 확정'으로 자동 승격시킵니다.
+3. GitHub Actions(.github/workflows/update-twice-daily.yml)에서 매일 00:00 / 08:00 / 16:00 KST 실행됩니다.
 """
 from __future__ import annotations
 
 import json
 import re
+import ssl
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from html.parser import HTMLParser
 from pathlib import Path
 
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT / "live_notices.js"
 
-DOMAIN_KEYWORDS = [
+SSL_CTX = ssl.create_default_context()
+SSL_CTX.check_hostname = False
+SSL_CTX.verify_mode = ssl.CERT_NONE
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+    "Accept-Language": "ko-KR,ko;q=0.9",
+}
+
+GOJOBS_KEYWORDS = [
     "포렌식",
-    "디지털포렌식",
     "과학수사",
     "디지털증거",
-    "디지털수사",
     "사이버수사",
+    "중대범죄수사청",
     "사이버",
-    "침해사고",
-    "전자적 증거",
-    "디지털분석",
 ]
 
-HIRING_KEYWORDS = [
-    "채용",
-    "공고",
-    "모집",
-    "경채",
-    "경력경쟁",
-    "임기제",
-    "선발",
-    "시험",
-    "인턴",
-    "연구원",
-    "연구사",
-    "수사관",
+# 합격자 발표·결과 안내·비관련 직종 필터링
+EXCLUDE_TITLE_KEYWORDS = [
+    "합격자",
+    "최종 결과",
+    "최종결과",
+    "면접시험 일정",
+    "면접전형 안내",
+    "서류전형 합격",
+    "서류 합격",
+    "후보자 등록",
+    "진로교육원",
+    "교무행정",
+    "사이버상담원",
+    "사이버공정선거",
+    "교육생 모집",
+    "청원경찰",
+    "운전직",
+    "운전원",
+    "방호",
+    "시설관리",
+    "조리",
+    "미화",
+    "청사관리",
+    "속기",
 ]
 
-# 모니터링 대상 게시판 (공개 HTML 목록 기준 — 사이트 구조 변경 시 selector/URL 보완 가능)
-TARGETS = [
-    {
-        "source": "나라일터",
-        "url": "https://www.gojobs.go.kr/apmList.do?menuNo=401&mngrMenuYn=N&selMenuNo=400&upperMenuNo=",
-        "base": "https://www.gojobs.go.kr",
-    },
-    {
-        "source": "중대범죄수사청",
-        "url": "https://www.sci.go.kr/",
-        "base": "https://www.sci.go.kr",
-    },
-    {
-        "source": "경찰청 원서접수",
-        "url": "https://gosi.police.go.kr/",
-        "base": "https://gosi.police.go.kr",
-    },
-    {
-        "source": "해양경찰청 채용",
-        "url": "https://gosi.kcg.go.kr/",
-        "base": "https://gosi.kcg.go.kr",
-    },
-    {
-        "source": "국립과학수사연구원",
-        "url": "https://www.nfs.go.kr/",
-        "base": "https://www.nfs.go.kr",
-    },
-    {
-        "source": "잡알리오",
-        "url": "https://job.alio.go.kr/recruit.do",
-        "base": "https://job.alio.go.kr",
-    },
+# 기관명/제목 키워드 -> data.js 카드 ID 매핑 (자동 '예상/수시 -> 확정' 승격용)
+AGENCY_MAP = [
+    (["중대범죄수사청", "중수청"], "sci-2026-67", "수사기관", "중대범죄수사청 (중수청)"),
+    (["국립과학수사연구원", "국과수"], "nfs-researcher", "연구기관", "국립과학수사연구원 (국과수)"),
+    (["공정거래위원회", "공정위"], "ftc-forensics", "행정조사·사정", "공정거래위원회"),
+    (["특허청", "지식재산처"], "kipo-forensics", "중앙부처·특사경", "특허청(지식재산처)"),
+    (["관세청", "세관"], "customs-forensics", "중앙부처·특사경", "관세청 (세관 특사경)"),
+    (["국세청", "지방국세청"], "nts-forensics", "행정조사·사정", "국세청 (전산조사)"),
+    (["고용노동부"], "moel-forensics", "중앙부처·특사경", "고용노동부"),
+    (["개인정보보호위원회", "개보위"], "pipc-forensics", "행정조사·사정", "개인정보보호위원회"),
+    (["고위공직자범죄수사처", "공수처", "감사원"], "cio-bai-forensics", "행정조사·사정", "공수처 · 감사원"),
+    (["해양경찰청", "해경"], "kcg-forensics-2027-h1", "수사기관", "해양경찰청 (해경)"),
+    (["경찰청"], "police-cyber-2027-h2", "수사기관", "경찰청"),
+    (["공소청"], "prosecution-office-new", "수사기관", "공소청"),
+    (["국가정보원", "국정원"], "nis-2027-h1", "보안·정보기관", "국가정보원 (국정원)"),
+    (["국방부", "사이버작전사령부", "조사본부", "군무원"], "mnd-gunmuwon-2027", "지자체·군", "국방부 · 군 수사/사이버"),
+    (["서울특별시", "서울시"], "seoul-local-police", "지자체·군", "서울시 민생사법경찰"),
+]
+
+# '사이버' 단독 검색 시 관련 기관이거나 보안·수사 키워드가 있어야 포함
+STRICT_CYBER_ALLOW = [
+    "포렌식", "수사", "침해", "보안", "모의해킹", "위협", "사이버작전",
+    "국정원", "국가정보원", "경찰", "해경", "중수청", "국방", "공정",
+    "특허", "지식재산", "관세", "국세", "개인정보", "감사원", "공수처",
 ]
 
 
-class LinkExtractor(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self._in_a = False
-        self._href = ""
-        self._buf: list[str] = []
-        self.links: list[tuple[str, str]] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() == "a":
-            self._in_a = True
-            self._buf = []
-            self._href = dict(attrs).get("href") or ""
-
-    def handle_data(self, data: str) -> None:
-        if self._in_a:
-            self._buf.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag.lower() == "a" and self._in_a:
-            text = " ".join("".join(self._buf).split())
-            if text and len(text) >= 4:
-                self.links.append((text, self._href))
-            self._in_a = False
-
-
-def fetch_html(url: str, timeout: int = 15) -> str:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (compatible; KR-Forensics-Deadlines-Bot/1.0)",
-            "Accept-Language": "ko-KR,ko;q=0.9",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+def http_post_or_get(url: str, form: dict | None = None, timeout: int = 18) -> str:
+    data = urllib.parse.urlencode(form).encode("utf-8") if form else None
+    req = urllib.request.Request(url, data=data, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
         raw = resp.read()
         for enc in ("utf-8", "cp949", "euc-kr"):
             try:
@@ -123,71 +106,200 @@ def fetch_html(url: str, timeout: int = 15) -> str:
         return raw.decode("utf-8", errors="replace")
 
 
-def resolve_url(href: str, base: str, fallback: str) -> str:
-    href = (href or "").strip()
-    if not href or href.startswith("#") or href.lower().startswith("javascript:"):
-        return fallback
-    if href.startswith("http://") or href.startswith("https://"):
-        return href
-    if href.startswith("/"):
-        return base.rstrip("/") + href
-    return base.rstrip("/") + "/" + href
+def strip_tags(s: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", s).split())
+
+
+def parse_date(s: str) -> str:
+    m = re.search(r"(202\d)[.\-/](\d{1,2})[.\-/](\d{1,2})", s or "")
+    if not m:
+        return ""
+    return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+
+
+def match_agency(org: str, title: str):
+    hay = f"{org} {title}"
+    for kws, card_id, cat, display_name in AGENCY_MAP:
+        if any(k in hay for k in kws):
+            return card_id, cat, display_name
+    return None, None, None
+
+
+def scrape_gojobs(now_kst: datetime) -> tuple[list[dict], dict, list[dict], str]:
+    notices: list[dict] = []
+    auto_confirmed: dict[str, dict] = {}
+    auto_new_cards: list[dict] = []
+    seen_ids: set[str] = set()
+    ok_queries = 0
+
+    today_str = now_kst.strftime("%Y-%m-%d")
+
+    for kw in GOJOBS_KEYWORDS:
+        try:
+            html = http_post_or_get(
+                "https://www.gojobs.go.kr/apmList.do",
+                form={
+                    "menuNo": "401",
+                    "mngrMenuYn": "N",
+                    "selMenuNo": "400",
+                    "upperMenuNo": "",
+                    "searchKeyword": kw,
+                },
+            )
+            ok_queries += 1
+        except Exception:
+            continue
+
+        for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+            tds = [strip_tags(td) for td in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+            if len(tds) < 5:
+                continue
+            m_id = re.search(r"['\"](\d{5,})['\"]", tr)
+            emp_id = m_id.group(1) if m_id else ""
+            title = tds[1]
+            org = tds[2]
+            start_d = parse_date(tds[3])
+            end_d = parse_date(tds[4])
+
+            if not title or not end_d:
+                continue
+            if any(ex in title for ex in EXCLUDE_TITLE_KEYWORDS):
+                continue
+            if kw == "사이버" and not any(al in f"{org} {title}" for al in STRICT_CYBER_ALLOW):
+                continue
+            if kw == "중대범죄수사청" and not any(
+                al in title for al in ["과학수사", "포렌식", "연구직", "전산", "전문경력관", "사이버", "수사관", "정보"]
+            ):
+                continue
+
+            dedup_key = emp_id or f"{org}:{title}:{end_d}"
+            if dedup_key in seen_ids:
+                continue
+            seen_ids.add(dedup_key)
+
+            detail_url = (
+                f"https://www.gojobs.go.kr/apmView.do?empmnsn={emp_id}&menuNo=401&mngrMenuYn=N&selMenuNo=400"
+                if emp_id
+                else "https://www.gojobs.go.kr/apmList.do?menuNo=401&mngrMenuYn=N&selMenuNo=400&upperMenuNo="
+            )
+
+            is_active = end_d >= today_str
+            matched_kws = [k for k in GOJOBS_KEYWORDS if k in f"{org} {title}"] or [kw]
+
+            notice_obj = {
+                "id": f"gojobs-{emp_id}" if emp_id else f"gojobs-{len(notices)}",
+                "source": f"나라일터 · {org}",
+                "org": org,
+                "title": title[:160],
+                "date": start_d or today_str,
+                "deadline": f"{end_d} 18:00",
+                "active": is_active,
+                "keywords": matched_kws[:3],
+                "url": detail_url,
+            }
+            notices.append(notice_obj)
+
+            # 진행 중/예정 공고면 '예상/수시 -> 확정' 자동 승격 데이터 생성
+            if is_active:
+                card_id, cat, display_name = match_agency(org, title)
+                start_iso = f"{start_d or today_str}T09:00:00+09:00"
+                end_iso = f"{end_d}T18:00:00+09:00"
+
+                # 기존 카드 매핑 및 자동 확정 분기
+                if card_id:
+                    # 중수청 연구직/전산/전문경력관 공고는 sci-future-89 카드를 자동 확정으로 승격!
+                    if card_id == "sci-2026-67" and any(t in title for t in ["연구직", "전산", "전문경력관", "8급", "9급", "임기제"]):
+                        card_id = "sci-future-89"
+                    # 이미 공고문으로 정밀 입력된 sci-2026-67(6,7급 수사관)은 덮어쓰지 않음
+                    if card_id == "sci-2026-67":
+                        continue
+
+                    # 연구사/포렌식 본 카드와 별개인 공무직/단기 공고는 별도 자동 확정 카드로 추가
+                    is_sub_track = any(t in title for t in ["공무직", "기간제", "한시", "대체인력", "인턴", "경력직"])
+                    if is_sub_track and card_id in ("nfs-researcher", "nis-2027-h1", "mnd-gunmuwon-2027"):
+                        auto_new_cards.append(
+                            {
+                                "id": f"auto-gojobs-{emp_id or len(auto_new_cards)}",
+                                "category": cat or "중앙부처·특사경",
+                                "agency": display_name or org,
+                                "role": title[:120],
+                                "status": "confirmed",
+                                "autoConfirmed": True,
+                                "start": start_iso,
+                                "end": end_iso,
+                                "periodNote": f"🤖 나라일터 자동 수집·확정 ({start_d} ~ {end_d})",
+                                "eligibility": ["학사(경력0년)", "석사(경력0년)"],
+                                "bachelorReq": "상세 자격요건은 나라일터 공고문 확인",
+                                "masterReq": "상세 자격요건은 나라일터 공고문 확인",
+                                "process": "나라일터 실시간 감지 공고 · 클릭하여 원문 확인",
+                                "url": detail_url,
+                                "urlLabel": "나라일터 공고 원문",
+                                "starred": False,
+                            }
+                        )
+                    else:
+                        prev = auto_confirmed.get(card_id)
+                        # 같은 기관 공고가 여러 개면 마감일이 더 임박한 최신 공고 우선
+                        if not prev or end_iso < prev["end"]:
+                            auto_confirmed[card_id] = {
+                                "status": "confirmed",
+                                "autoConfirmed": True,
+                                "role": title[:120],
+                                "start": start_iso,
+                                "end": end_iso,
+                                "periodNote": f"🤖 나라일터 자동 확정: {start_d} ~ {end_d} (원문 확인 권장)",
+                                "url": detail_url,
+                                "urlLabel": "나라일터 확정 공고",
+                                "detectedAt": now_kst.strftime("%Y-%m-%d %H:%M KST"),
+                            }
+                else:
+                    # 추적 목록에 없던 새 기관의 포렌식/과학수사 공고도 자동 확정 카드로 추가!
+                    auto_new_cards.append(
+                        {
+                            "id": f"auto-gojobs-{emp_id or len(auto_new_cards)}",
+                            "category": "중앙부처·특사경",
+                            "agency": org,
+                            "role": title[:120],
+                            "status": "confirmed",
+                            "autoConfirmed": True,
+                            "start": start_iso,
+                            "end": end_iso,
+                            "periodNote": f"🤖 나라일터 신규 자동 감지 ({start_d} ~ {end_d})",
+                            "eligibility": ["석사(경력0년)"],
+                            "bachelorReq": "상세 자격요건은 나라일터 공고문 확인",
+                            "masterReq": "상세 자격요건은 나라일터 공고문 확인",
+                            "process": "나라일터 실시간 감지 공고",
+                            "url": detail_url,
+                            "urlLabel": "나라일터 공고 원문",
+                            "starred": False,
+                        }
+                    )
+
+    # Sort: active first, then most recent date
+    notices.sort(key=lambda n: (0 if n["active"] else 1, n["date"]), reverse=False)
+    notices.sort(key=lambda n: (1 if n["active"] else 0, n["date"]), reverse=True)
+
+    status_label = f"나라일터({ok_queries}/{len(GOJOBS_KEYWORDS)}키워드, 진행중 {sum(1 for n in notices if n['active'])}건)"
+    return notices, auto_confirmed, auto_new_cards, status_label
 
 
 def collect() -> dict:
     now_kst = datetime.now(KST)
-    found: list[dict] = []
-    seen: set[tuple[str, str]] = set()
-    statuses: list[str] = []
+    gojobs_notices, auto_confirmed, auto_new_cards, gojobs_status = scrape_gojobs(now_kst)
 
-    for target in TARGETS:
-        src = target["source"]
-        try:
-            html = fetch_html(target["url"])
-            parser = LinkExtractor()
-            parser.feed(html)
-            matched_cnt = 0
-            for text, href in parser.links:
-                if len(text) < 10:
-                    continue
-                low_href = (href or "").lower()
-                if any(s in low_href for s in ("instagram.com", "facebook.com", "youtube.com", "blog.naver.com", "twitter.com")):
-                    continue
-                cleaned = text.replace("국립과학수사연구원", "")
-                domain_hits = [kw for kw in DOMAIN_KEYWORDS if kw in text]
-                hiring_hits = [kw for kw in HIRING_KEYWORDS if kw in cleaned]
-                if not domain_hits or not hiring_hits:
-                    continue
-                key = (src, text)
-                if key in seen:
-                    continue
-                seen.add(key)
-                date_match = re.search(r"(202\d[.\-/]\d{1,2}[.\-/]\d{1,2})", text)
-                found.append(
-                    {
-                        "source": src,
-                        "title": text[:160],
-                        "date": date_match.group(1) if date_match else now_kst.strftime("%Y-%m-%d"),
-                        "deadline": "",
-                        "keywords": domain_hits[:3],
-                        "url": resolve_url(href, target["base"], target["url"]),
-                    }
-                )
-                matched_cnt += 1
-            statuses.append(f"{src}({matched_cnt})")
-        except Exception as exc:
-            statuses.append(f"{src}(오류:{type(exc).__name__})")
-
-    # Keep pinned confirmed notice if none scraped from sci.go.kr homepage
-    if not any(n["source"] == "중대범죄수사청" and "6,7급" in n["title"] for n in found):
-        if now_kst <= datetime(2026, 12, 10, 18, 0, tzinfo=KST):
-            found.insert(
+    # 중수청 6·7급 확정 공고는 접수 마감 전까지 피드 최상단에 고정
+    if now_kst <= datetime(2026, 12, 10, 18, 0, tzinfo=KST):
+        if not any("중대범죄수사청" in n.get("title", "") for n in gojobs_notices):
+            gojobs_notices.insert(
                 0,
                 {
+                    "id": "pinned-sci-2026-67",
                     "source": "중대범죄수사청",
+                    "org": "중대범죄수사청",
                     "title": "중대범죄수사청수사관 경력경쟁채용시험 공고(6,7급) — 과학수사 10명 포함",
                     "date": "2026-11-30",
                     "deadline": "2026-12-10 18:00",
+                    "active": True,
                     "keywords": ["과학수사", "디지털포렌식"],
                     "url": "https://www.sci.go.kr/",
                 },
@@ -196,19 +308,24 @@ def collect() -> dict:
     return {
         "lastUpdatedKST": now_kst.strftime("%Y-%m-%d %H:%M KST"),
         "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
-        "sourcesChecked": statuses,
-        "notices": found[:40],
+        "sourcesChecked": [gojobs_status, "중대범죄수사청(확정연동)"],
+        "autoConfirmed": auto_confirmed,
+        "autoNewCards": auto_new_cards,
+        "notices": gojobs_notices[:25],
     }
 
 
 def main() -> None:
     payload = collect()
     js = (
-        "// 자동 수집 스크립트(scripts/fetch_notices.py)가 매일 09:00 / 21:00 KST에 갱신합니다.\n"
+        "// 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.\n"
         f"window.LIVE_NOTICES = {json.dumps(payload, ensure_ascii=False, indent=2)};\n"
     )
     OUT_FILE.write_text(js, encoding="utf-8")
-    print(f"Updated {OUT_FILE} at {payload['lastUpdatedKST']} ({len(payload['notices'])} notices)")
+    print(
+        f"Updated {OUT_FILE} at {payload['lastUpdatedKST']} | "
+        f"notices={len(payload['notices'])}, autoConfirmed={len(payload['autoConfirmed'])}, autoNewCards={len(payload['autoNewCards'])}"
+    )
 
 
 if __name__ == "__main__":
