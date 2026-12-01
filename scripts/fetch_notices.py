@@ -195,7 +195,7 @@ def collect() -> dict:
 
     return {
         "lastUpdatedKST": now_kst.strftime("%Y-%m-%d %H:%M KST"),
-        "schedule": "매일 09:00 / 21:00 KST (하루 2회)",
+        "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
         "sourcesChecked": statuses,
         "notices": found[:40],
     }

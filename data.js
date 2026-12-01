@@ -4,7 +4,7 @@
 
 window.FORENSICS_META = {
   lastUpdatedKST: "2026-12-01 20:15 KST",
-  updateSchedule: "매일 09:00 / 21:00 KST 자동 갱신 설정 가능"
+  updateSchedule: "매일 00:00 / 08:00 / 16:00 KST (8시간 간격 자동 갱신)"
 };
 
 window.DEFAULT_DEADLINES = [

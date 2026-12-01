@@ -7,13 +7,13 @@
 - `data.js` — 확정/예상/수시 기관 마스터 데이터 (구분·기관명·모집기간·학사/석사 요건·공고 링크)
 - `live_notices.js` — 자동 수집 공고 피드
 - `scripts/fetch_notices.py` — 공고 게시판 키워드 수집 스크립트
-- `.github/workflows/update-twice-daily.yml` — **매일 09:00 / 21:00 KST (하루 2회)** 자동 갱신 GitHub Actions
+- `.github/workflows/update-twice-daily.yml` — **매일 00:00 / 08:00 / 16:00 KST (8시간 간격, 하루 3회)** 자동 갱신 GitHub Actions
 
 ## 바로 실행하기 (로컬)
 `index.html` 파일을 크롬/엣지로 더블클릭해 열면 별도 서버 없이 바로 동작합니다.
 
-## 무료 웹 배포 + 아침·저녁 자동 업데이트 (추천)
+## 무료 웹 배포 + 8시간 간격 자동 업데이트 (추천)
 1. GitHub에 새 저장소(예: `forensics-deadlines`)를 만들고 이 폴더를 푸시합니다.
 2. 저장소 **Settings → Pages → Source: Deploy from a branch (`main` / `/ (root)`)** 설정.
-3. **Actions** 탭에서 `Update Forensics Notices (Twice Daily KST)` 워크플로우를 활성화하면 매일 한국시간 **오전 9시 / 오후 9시** 자동 갱신됩니다.
+3. **Actions** 탭에서 `Update Forensics Notices (Every 8 Hours KST)` 워크플로우를 활성화하면 매일 한국시간 **00:00 / 08:00 / 16:00** 자동 갱신됩니다.
 4. 스마트폰 브라우저(Safari/Chrome)에서 배포된 URL을 열고 **홈 화면에 추가**하면 앱처럼 쓸 수 있습니다.
