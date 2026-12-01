@@ -1,14 +1,46 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-01 21:18 KST",
+  "lastUpdatedKST": "2026-12-01 21:29 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
-    "나라일터(0)",
-    "중대범죄수사청(0)",
-    "경찰청 원서접수(오류:URLError)",
-    "해양경찰청 채용(오류:URLError)",
-    "국립과학수사연구원(6)",
-    "잡알리오(0)"
+    "나라일터(6/6키워드, 진행중 4건)",
+    "중대범죄수사청(확정연동)"
+  ],
+  "autoConfirmed": {
+    "sci-future-89": {
+      "status": "confirmed",
+      "autoConfirmed": true,
+      "role": "중대범죄수사청 경력경쟁채용시험 공고(전문경력관, 연구직, 전산·방송통신직)",
+      "start": "2026-11-30T09:00:00+09:00",
+      "end": "2026-12-10T18:00:00+09:00",
+      "periodNote": "🤖 나라일터 자동 확정: 2026-11-30 ~ 2026-12-10 (원문 확인 권장)",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=400908&menuNo=401&mngrMenuYn=N&selMenuNo=400",
+      "urlLabel": "나라일터 확정 공고",
+      "detectedAt": "2026-12-01 21:29 KST"
+    }
+  },
+  "autoNewCards": [
+    {
+      "id": "auto-gojobs-400523",
+      "category": "연구기관",
+      "agency": "국립과학수사연구원 (국과수)",
+      "role": "2026년도 제6회 국립과학수사연구원 공무직 채용시험 공고",
+      "status": "confirmed",
+      "autoConfirmed": true,
+      "start": "2026-11-25T09:00:00+09:00",
+      "end": "2026-12-04T18:00:00+09:00",
+      "periodNote": "🤖 나라일터 자동 수집·확정 (2026-11-25 ~ 2026-12-04)",
+      "eligibility": [
+        "학사(경력0년)",
+        "석사(경력0년)"
+      ],
+      "bachelorReq": "상세 자격요건은 나라일터 공고문 확인",
+      "masterReq": "상세 자격요건은 나라일터 공고문 확인",
+      "process": "나라일터 실시간 감지 공고 · 클릭하여 원문 확인",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=400523&menuNo=401&mngrMenuYn=N&selMenuNo=400",
+      "urlLabel": "나라일터 공고 원문",
+      "starred": false
+    }
   ],
   "notices": [
     {
