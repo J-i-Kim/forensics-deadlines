@@ -1,6 +1,6 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-06 12:41 KST",
+  "lastUpdatedKST": "2026-12-07 01:09 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
     "나라일터(6/6키워드, 진행중 3건)",
@@ -16,7 +16,7 @@ window.LIVE_NOTICES = {
       "periodNote": "🤖 나라일터 자동 확정: 2026-11-30 ~ 2026-12-10 (원문 확인 권장)",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=400908&menuNo=401&mngrMenuYn=N&selMenuNo=400",
       "urlLabel": "나라일터 확정 공고",
-      "detectedAt": "2026-12-06 12:41 KST"
+      "detectedAt": "2026-12-07 01:09 KST"
     }
   },
   "autoNewCards": [],
