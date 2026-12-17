@@ -1,14 +1,27 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-17 07:29 KST",
+  "lastUpdatedKST": "2026-12-17 12:00 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
-    "나라일터(4/6키워드, 진행중 0건)",
+    "나라일터(6/6키워드, 진행중 0건)",
     "중대범죄수사청(확정연동)"
   ],
   "autoConfirmed": {},
   "autoNewCards": [],
   "notices": [
+    {
+      "id": "gojobs-400908",
+      "source": "나라일터 · 중대범죄수사청",
+      "org": "중대범죄수사청",
+      "title": "중대범죄수사청 경력경쟁채용시험 공고(전문경력관, 연구직, 전산·방송통신직)",
+      "date": "2026-11-30",
+      "deadline": "2026-12-10 18:00",
+      "active": false,
+      "keywords": [
+        "중대범죄수사청"
+      ],
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=400908&menuNo=401&mngrMenuYn=N&selMenuNo=400"
+    },
     {
       "id": "gojobs-400523",
       "source": "나라일터 · 행정안전부 국립과학수사연구원",
