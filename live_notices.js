@@ -1,6 +1,6 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-22 01:38 KST",
+  "lastUpdatedKST": "2026-12-22 12:40 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
     "나라일터(4/6키워드, 진행중 0건)",
@@ -164,19 +164,6 @@ window.LIVE_NOTICES = {
         "사이버"
       ],
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=301545&menuNo=401&mngrMenuYn=N&selMenuNo=400"
-    },
-    {
-      "id": "gojobs-301384",
-      "source": "나라일터 · 행정안전부 국립과학수사연구원",
-      "org": "행정안전부 국립과학수사연구원",
-      "title": "2026년도 제4회 국립과학수사연구원 공무직 및 기간제 근로자 채용시험 공고",
-      "date": "2026-08-19",
-      "deadline": "2026-08-28 18:00",
-      "active": false,
-      "keywords": [
-        "과학수사"
-      ],
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=301384&menuNo=401&mngrMenuYn=N&selMenuNo=400"
     },
     {
       "id": "gojobs-298504",
