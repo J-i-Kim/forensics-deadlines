@@ -1,14 +1,39 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-28 04:26 KST",
+  "lastUpdatedKST": "2026-12-28 11:27 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
-    "나라일터(4/6키워드, 진행중 0건)",
+    "나라일터(6/6키워드, 진행중 1건)",
     "중대범죄수사청(확정연동)"
   ],
-  "autoConfirmed": {},
+  "autoConfirmed": {
+    "ftc-forensics": {
+      "status": "confirmed",
+      "autoConfirmed": true,
+      "role": "공정거래위원회 일반임기제 7급(디지털포렌식) 공무원 경력경쟁채용시험 공고",
+      "start": "2026-12-28T09:00:00+09:00",
+      "end": "2027-01-07T18:00:00+09:00",
+      "periodNote": "🤖 나라일터 자동 확정: 2026-12-28 ~ 2027-01-07 (원문 확인 권장)",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403100&menuNo=401&mngrMenuYn=N&selMenuNo=400",
+      "urlLabel": "나라일터 확정 공고",
+      "detectedAt": "2026-12-28 11:27 KST"
+    }
+  },
   "autoNewCards": [],
   "notices": [
+    {
+      "id": "gojobs-403100",
+      "source": "나라일터 · 공정거래위원회",
+      "org": "공정거래위원회",
+      "title": "공정거래위원회 일반임기제 7급(디지털포렌식) 공무원 경력경쟁채용시험 공고",
+      "date": "2026-12-28",
+      "deadline": "2027-01-07 18:00",
+      "active": true,
+      "keywords": [
+        "포렌식"
+      ],
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403100&menuNo=401&mngrMenuYn=N&selMenuNo=400"
+    },
     {
       "id": "gojobs-400523",
       "source": "나라일터 · 행정안전부 국립과학수사연구원",
@@ -164,19 +189,6 @@ window.LIVE_NOTICES = {
         "사이버"
       ],
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=301545&menuNo=401&mngrMenuYn=N&selMenuNo=400"
-    },
-    {
-      "id": "gojobs-298504",
-      "source": "나라일터 · 지식재산처",
-      "org": "지식재산처",
-      "title": "2026년도 지식재산처 일반임기제 6급(디지털 소통, 디지털포렌식) 경력경쟁채용시험 공고",
-      "date": "2026-07-20",
-      "deadline": "2026-07-31 18:00",
-      "active": false,
-      "keywords": [
-        "포렌식"
-      ],
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=298504&menuNo=401&mngrMenuYn=N&selMenuNo=400"
     }
   ]
 };
