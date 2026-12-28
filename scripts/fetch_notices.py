@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import ssl
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -106,6 +107,44 @@ def http_post_or_get(url: str, form: dict | None = None, timeout: int = 18) -> s
         return raw.decode("utf-8", errors="replace")
 
 
+def fetch_with_retry(url: str, form: dict, attempts: int = 3) -> str:
+    # 나라일터가 GitHub Actions 러너(해외 IP) 요청에 자주 응답하지 않아 재시도가 필요함
+    for i in range(1, attempts + 1):
+        try:
+            return http_post_or_get(url, form=form)
+        except Exception as e:
+            print(f"[{form['searchKeyword']}] {i}/{attempts} 실패: {type(e).__name__}: {e}")
+            if i == attempts:
+                raise
+            time.sleep(5 * i)
+
+
+def load_previous() -> dict:
+    try:
+        text = OUT_FILE.read_text(encoding="utf-8")
+        return json.loads(text[text.index("{") : text.rindex("}") + 1])
+    except (OSError, ValueError) as e:
+        print(f"이전 데이터 없음: {type(e).__name__}: {e}")
+        return {}
+
+
+def keep_previous(prev: dict, notices: list, confirmed: dict, new_cards: list, today_str: str) -> None:
+    """조회 실패한 키워드의 공고가 사라지지 않도록 이전 결과를 새 결과에 합칩니다."""
+    # shortcut: 어느 키워드의 공고인지 구분하지 않고 모두 유지, 내려간 공고는 전체 성공 시 정리됨
+    ids = {n["id"] for n in notices}
+    for n in prev.get("notices", []):
+        if n["id"].startswith("gojobs-") and n["id"] not in ids:
+            notices.append({**n, "active": n["deadline"][:10] >= today_str})
+
+    for card_id, card in prev.get("autoConfirmed", {}).items():
+        is_sooner = card_id not in confirmed or card["end"] < confirmed[card_id]["end"]
+        if card["end"][:10] >= today_str and is_sooner:
+            confirmed[card_id] = card
+
+    ids = {c["id"] for c in new_cards}
+    new_cards.extend(c for c in prev.get("autoNewCards", []) if c["id"] not in ids and c["end"][:10] >= today_str)
+
+
 def strip_tags(s: str) -> str:
     return " ".join(re.sub(r"<[^>]+>", " ", s).split())
 
@@ -125,18 +164,18 @@ def match_agency(org: str, title: str):
     return None, None, None
 
 
-def scrape_gojobs(now_kst: datetime) -> tuple[list[dict], dict, list[dict], str]:
+def scrape_gojobs(now_kst: datetime) -> tuple[list[dict], dict, list[dict], list[str]]:
     notices: list[dict] = []
     auto_confirmed: dict[str, dict] = {}
     auto_new_cards: list[dict] = []
     seen_ids: set[str] = set()
-    ok_queries = 0
+    failed: list[str] = []
 
     today_str = now_kst.strftime("%Y-%m-%d")
 
     for kw in GOJOBS_KEYWORDS:
         try:
-            html = http_post_or_get(
+            html = fetch_with_retry(
                 "https://www.gojobs.go.kr/apmList.do",
                 form={
                     "menuNo": "401",
@@ -146,8 +185,8 @@ def scrape_gojobs(now_kst: datetime) -> tuple[list[dict], dict, list[dict], str]
                     "searchKeyword": kw,
                 },
             )
-            ok_queries += 1
         except Exception:
+            failed.append(kw)
             continue
 
         for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
@@ -275,17 +314,29 @@ def scrape_gojobs(now_kst: datetime) -> tuple[list[dict], dict, list[dict], str]
                         }
                     )
 
-    # Sort: active first, then most recent date
-    notices.sort(key=lambda n: (0 if n["active"] else 1, n["date"]), reverse=False)
-    notices.sort(key=lambda n: (1 if n["active"] else 0, n["date"]), reverse=True)
-
-    status_label = f"나라일터({ok_queries}/{len(GOJOBS_KEYWORDS)}키워드, 진행중 {sum(1 for n in notices if n['active'])}건)"
-    return notices, auto_confirmed, auto_new_cards, status_label
+    return notices, auto_confirmed, auto_new_cards, failed
 
 
 def collect() -> dict:
     now_kst = datetime.now(KST)
-    gojobs_notices, auto_confirmed, auto_new_cards, gojobs_status = scrape_gojobs(now_kst)
+    gojobs_notices, auto_confirmed, auto_new_cards, failed = scrape_gojobs(now_kst)
+    updated = now_kst.strftime("%Y-%m-%d %H:%M KST")
+
+    if failed:
+        prev = load_previous()
+        keep_previous(prev, gojobs_notices, auto_confirmed, auto_new_cards, now_kst.strftime("%Y-%m-%d"))
+        if len(failed) == len(GOJOBS_KEYWORDS):
+            # 새로 받은 게 없으면 '마지막 갱신' 시각을 올리지 않음
+            updated = prev.get("lastUpdatedKST", updated)
+
+    # Sort: active first, then most recent date
+    gojobs_notices.sort(key=lambda n: (n["active"], n["date"]), reverse=True)
+
+    ok_count = len(GOJOBS_KEYWORDS) - len(failed)
+    active_count = sum(1 for n in gojobs_notices if n["active"])
+    gojobs_status = f"나라일터({ok_count}/{len(GOJOBS_KEYWORDS)}키워드, 진행중 {active_count}건)"
+    if failed:
+        gojobs_status += f" · {', '.join(failed)} 조회 실패, 이전 결과 유지"
 
     # 중수청 6·7급 확정 공고는 접수 마감 전까지 피드 최상단에 고정
     if now_kst <= datetime(2026, 12, 10, 18, 0, tzinfo=KST):
@@ -306,7 +357,7 @@ def collect() -> dict:
             )
 
     return {
-        "lastUpdatedKST": now_kst.strftime("%Y-%m-%d %H:%M KST"),
+        "lastUpdatedKST": updated,
         "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
         "sourcesChecked": [gojobs_status, "중대범죄수사청(확정연동)"],
         "autoConfirmed": auto_confirmed,
