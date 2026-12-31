@@ -1,9 +1,9 @@
 // 자동 수집·확정 엔진(scripts/fetch_notices.py)이 매일 00:00 / 08:00 / 16:00 KST에 갱신합니다.
 window.LIVE_NOTICES = {
-  "lastUpdatedKST": "2026-12-30 23:52 KST",
+  "lastUpdatedKST": "2026-12-31 12:25 KST",
   "schedule": "매일 00:00 / 08:00 / 16:00 KST (8시간 간격)",
   "sourcesChecked": [
-    "나라일터(0/6키워드, 진행중 1건) · 포렌식, 과학수사, 디지털증거, 사이버수사, 중대범죄수사청, 사이버 조회 실패, 이전 결과 유지",
+    "나라일터(6/6키워드, 진행중 2건)",
     "중대범죄수사청(확정연동)"
   ],
   "autoConfirmed": {
@@ -16,11 +16,35 @@ window.LIVE_NOTICES = {
       "periodNote": "🤖 나라일터 자동 확정: 2026-12-28 ~ 2027-01-07 (원문 확인 권장)",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403100&menuNo=401&mngrMenuYn=N&selMenuNo=400",
       "urlLabel": "나라일터 확정 공고",
-      "detectedAt": "2026-12-30 23:52 KST"
+      "detectedAt": "2026-12-31 12:25 KST"
+    },
+    "nfs-researcher": {
+      "status": "confirmed",
+      "autoConfirmed": true,
+      "role": "2027년도 제1회 국립과학수사연구원 연구(보조)원, PAO 채용시험 공고",
+      "start": "2026-12-31T09:00:00+09:00",
+      "end": "2027-01-07T18:00:00+09:00",
+      "periodNote": "🤖 나라일터 자동 확정: 2026-12-31 ~ 2027-01-07 (원문 확인 권장)",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403551&menuNo=401&mngrMenuYn=N&selMenuNo=400",
+      "urlLabel": "나라일터 확정 공고",
+      "detectedAt": "2026-12-31 12:25 KST"
     }
   },
   "autoNewCards": [],
   "notices": [
+    {
+      "id": "gojobs-403551",
+      "source": "나라일터 · 행정안전부 국립과학수사연구원",
+      "org": "행정안전부 국립과학수사연구원",
+      "title": "2027년도 제1회 국립과학수사연구원 연구(보조)원, PAO 채용시험 공고",
+      "date": "2026-12-31",
+      "deadline": "2027-01-07 18:00",
+      "active": true,
+      "keywords": [
+        "과학수사"
+      ],
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403551&menuNo=401&mngrMenuYn=N&selMenuNo=400"
+    },
     {
       "id": "gojobs-403100",
       "source": "나라일터 · 공정거래위원회",
